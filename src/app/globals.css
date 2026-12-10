@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Tipografi */
+    --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+    --font-heading: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    --font-serif: "Fraunces", Georgia, serif;
+
+    /* ==========================================
+       DESIGN TOKENS KOSTRACK (MODE TERANG)
+       ========================================== */
+    --kt-primary: #0f4c4a;
+    --kt-primary-dark: #0a3331;
+    --kt-primary-light: #cdeae5;
+    --kt-accent: #f28c4b;
+    --kt-accent-light: #fde3cf;
+    --kt-bg-cream: #fbf8f2;
+    --kt-surface: #ffffff;
+    --kt-text-primary: #1b2b2a;
+    --kt-text-secondary: #5e6f6d;
+    --kt-success: #2f9e6e;
+    --kt-warning: #e5a93a;
+    --kt-danger: #d9534f;
+
+    /* Variabel HSL untuk komponen shadcn/ui */
+    --background: 40 53% 97%; /* #FBF8F2 */
+    --foreground: 176 23% 14%; /* #1B2B2A */
+
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 176 23% 14%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 176 23% 14%;
+
+    --primary: 178 67% 18%; /* #0F4C4A */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 170 43% 86%; /* #CDEAE5 */
+    --secondary-foreground: 177 67% 12%; /* #0A3331 */
+
+    --muted: 40 25% 92%;
+    --muted-foreground: 173 8% 40%; /* #5E6F6D */
+
+    --accent: 23 86% 62%; /* #F28C4B */
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 2 64% 58%; /* #D9534F */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 173 16% 87%;
+    --input: 173 16% 87%;
+    --ring: 178 67% 18%;
+
+    --radius: 1rem;
+  }
+
+  .dark {
+    /* ==========================================
+       DESIGN TOKENS KOSTRACK (MODE GELAP)
+       ========================================== */
+    --kt-primary: #2ba8a2;
+    --kt-primary-dark: #072422;
+    --kt-primary-light: #163b39;
+    --kt-accent: #f4995f;
+    --kt-accent-light: #3d2517;
+    --kt-bg-cream: #0b1615;
+    --kt-surface: #122221;
+    --kt-text-primary: #eef4f3;
+    --kt-text-secondary: #9bb0ae;
+    --kt-success: #38b880;
+    --kt-warning: #eeb84e;
+    --kt-danger: #e46965;
+
+    --background: 174 33% 7%; /* #0B1615 */
+    --foreground: 170 25% 95%; /* #EEF4F3 */
+
+    --card: 176 31% 10%; /* #122221 */
+    --card-foreground: 170 25% 95%;
+
+    --popover: 176 31% 10%;
+    --popover-foreground: 170 25% 95%;
+
+    --primary: 177 59% 41%; /* #2BA8A2 */
+    --primary-foreground: 174 33% 7%;
+
+    --secondary: 177 45% 16%; /* #163B39 */
+    --secondary-foreground: 170 43% 86%;
+
+    --muted: 176 22% 15%;
+    --muted-foreground: 174 12% 65%; /* #9BB0AE */
+
+    --accent: 23 87% 66%; /* #F4995F */
+    --accent-foreground: 174 33% 7%;
+
+    --destructive: 2 70% 65%; /* #E46965 */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 176 20% 20%;
+    --input: 176 20% 20%;
+    --ring: 177 59% 41%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer utilities {
+  /* Bentuk bulat blur dekoratif untuk latar belakang hero & seksi */
+  .bg-blob-teal {
+    background: radial-gradient(circle, rgba(205, 234, 229, 0.75) 0%, rgba(205, 234, 229, 0) 70%);
+  }
+
+  .bg-blob-peach {
+    background: radial-gradient(circle, rgba(253, 227, 207, 0.85) 0%, rgba(253, 227, 207, 0) 70%);
+  }
+
+  .dark .bg-blob-teal {
+    background: radial-gradient(circle, rgba(43, 168, 162, 0.16) 0%, rgba(43, 168, 162, 0) 70%);
+  }
+
+  .dark .bg-blob-peach {
+    background: radial-gradient(circle, rgba(244, 153, 95, 0.14) 0%, rgba(244, 153, 95, 0) 70%);
+  }
+}

@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum UserRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum ContractStatus {
+  ACTIVE
+  ENDED
+  TERMINATED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PENDING_VERIFICATION
+  PAID
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TicketStatus {
+  REPORTED
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum TicketCategory {
+  PLUMBING
+  ELECTRICAL
+  FURNITURE
+  AC
+  CLEANING
+  OTHER
+}
+
+enum HandoverType {
+  CHECK_IN
+  CHECK_OUT
+}
+
+enum HandoverStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+}
+
+enum ItemCondition {
+  GOOD
+  FAIR
+  DAMAGED
+  MISSING
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(STAFF)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  verifiedPayments Payment[]           @relation("PaymentVerifier")
+  assignedTickets  Ticket[]            @relation("TicketAssignee")
+  handoversCreated HandoverChecklist[] @relation("HandoverCreator")
+  auditLogs        AuditLog[]          @relation("AuditActor")
+}
+
+model KosSetting {
+  id                String   @id @default("default")
+  kosName           String   @default("KosTrack Residence")
+  address           String?
+  ownerPhone        String?
+  bankName          String   @default("BCA")
+  bankAccountNumber String   @default("1234567890")
+  bankAccountHolder String   @default("Pemilik Kos")
+  lateFeePerDay     Int      @default(10000)
+  gracePeriodDays   Int      @default(3)
+  whatsappTemplate  String?
+  updatedAt         DateTime @updatedAt
+}
+
+model Room {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  floor        Int        @default(1)
+  monthlyPrice Int
+  facilities   String[]
+  status       RoomStatus @default(AVAILABLE)
+  description  String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  contracts Contract[]
+  tickets   Ticket[]
+  handovers HandoverChecklist[]
+
+  @@index([status])
+}
+
+model Tenant {
+  id             String   @id @default(cuid())
+  fullName       String
+  phone          String
+  nik            String
+  emergencyName  String?
+  emergencyPhone String?
+  occupation     String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  contracts Contract[]
+
+  @@index([phone])
+}
+
+model Contract {
+  id             String         @id @default(cuid())
+  roomId         String
+  tenantId       String
+  startDate      DateTime
+  durationMonths Int
+  endDate        DateTime
+  monthlyRent    Int
+  depositAmount  Int            @default(0)
+  billingDay     Int            // Tanggal jatuh tempo bulanan (1-31) mengikuti tanggal masuk
+  status         ContractStatus @default(ACTIVE)
+  notes          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  room      Room                @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tokens    TenantToken[]
+  invoices  Invoice[]
+  tickets   Ticket[]
+  handovers HandoverChecklist[]
+
+  @@index([roomId])
+  @@index([tenantId])
+  @@index([status])
+  @@index([endDate])
+}
+
+model TenantToken {
+  id         String    @id @default(cuid())
+  token      String    @unique // Minimal 32 karakter acak (crypto.randomBytes)
+  contractId String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([contractId])
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  contractId    String
+  periodMonth   Int           // 1-12
+  periodYear    Int
+  dueDate       DateTime
+  baseAmount    Int
+  lateFee       Int           @default(0)
+  totalAmount   Int
+  status        InvoiceStatus @default(UNPAID)
+  paidAt        DateTime?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  contract Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@unique([contractId, periodYear, periodMonth])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  invoiceId       String
+  amount          Int
+  transferNote    String?
+  proofUrl        String
+  proofPath       String
+  submittedAt     DateTime      @default(now())
+  status          PaymentStatus @default(PENDING)
+  verifiedById    String?
+  verifiedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  invoice    Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  verifiedBy User?   @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId])
+  @@index([status])
+}
+
+model Ticket {
+  id              String         @id @default(cuid())
+  roomId          String
+  contractId      String?
+  title           String
+  description     String
+  category        TicketCategory @default(OTHER)
+  photoUrl        String?
+  photoPath       String?
+  status          TicketStatus   @default(REPORTED)
+  assignedToId    String?
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  contract   Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  assignedTo User?     @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([roomId])
+  @@index([status])
+}
+
+model HandoverChecklist {
+  id                  String         @id @default(cuid())
+  contractId          String
+  roomId              String
+  type                HandoverType
+  status              HandoverStatus @default(DRAFT)
+  handoverDate        DateTime       @default(now())
+  depositInitial      Int            @default(0)
+  depositDeduction    Int            @default(0)
+  depositRefunded     Int            @default(0)
+  tenantAgreedAt      DateTime?
+  tenantAgreementNote String?
+  notes               String?
+  createdById         String
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  contract  Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  room      Room            @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  createdBy User            @relation("HandoverCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  items     HandoverItem[]
+  photos    HandoverPhoto[]
+
+  @@index([contractId])
+  @@index([roomId])
+  @@index([type])
+}
+
+model HandoverItem {
+  id              String        @id @default(cuid())
+  handoverId      String
+  areaName        String
+  condition       ItemCondition @default(GOOD)
+  deductionAmount Int           @default(0)
+  notes           String?
+
+  handover HandoverChecklist @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+  photos   HandoverPhoto[]
+
+  @@index([handoverId])
+}
+
+model HandoverPhoto {
+  id         String   @id @default(cuid())
+  handoverId String
+  itemId     String?
+  photoUrl   String
+  photoPath  String
+  caption    String?
+  uploadedAt DateTime @default(now())
+
+  handover HandoverChecklist @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+  item     HandoverItem?     @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([handoverId])
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  actorId       String?
+  actorName     String
+  actorRole     String?
+  entityType    String
+  entityId      String
+  action        String
+  previousValue Json?
+  newValue      Json?
+  reason        String?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
