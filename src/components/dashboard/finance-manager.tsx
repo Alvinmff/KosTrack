@@ -6,9 +6,11 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Download,
+  DoorOpen,
   Plus,
   RefreshCw,
   Trash2,
+  TriangleAlert,
   WalletCards,
 } from "lucide-react";
 import {
@@ -79,6 +81,16 @@ interface FinanceManagerProps {
     previousIncome: number;
     previousExpenses: number;
     previousProfit: number;
+  };
+  outstanding: {
+    amount: number;
+    count: number;
+    unpaidCount: number;
+    pendingVerificationCount: number;
+  };
+  occupancy: {
+    occupied: number;
+    total: number;
   };
   incomeCategories: FinanceCategorySummary[];
   expenseCategories: FinanceCategorySummary[];
@@ -192,6 +204,9 @@ export function FinanceManager(props: FinanceManagerProps) {
   const incomeChange = percentageChange(props.summary.income, props.summary.previousIncome);
   const expenseChange = percentageChange(props.summary.expenses, props.summary.previousExpenses);
   const profitChange = percentageChange(props.summary.profit, props.summary.previousProfit);
+  const occupancyRate = props.occupancy.total === 0
+    ? 0
+    : (props.occupancy.occupied / props.occupancy.total) * 100;
 
   return (
     <div className="space-y-6">
@@ -246,6 +261,56 @@ export function FinanceManager(props: FinanceManagerProps) {
           </Card>
         ))}
       </div>
+
+      <section aria-labelledby="monthly-report-heading" className="space-y-3">
+        <div>
+          <h2 id="monthly-report-heading" className="font-heading text-lg font-bold text-kt-text-primary">
+            Ringkasan tagihan & okupansi
+          </h2>
+          <p className="text-xs text-kt-text-secondary">
+            Tagihan mengikuti bulan jatuh tempo yang dipilih; okupansi menunjukkan kondisi kamar saat ini.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-kt-text-secondary">Tagihan belum lunas</p>
+              <TriangleAlert className="h-5 w-5 text-kt-warning" />
+            </div>
+            <p className="mt-2 font-heading text-2xl font-extrabold text-kt-text-primary">
+              {formatRupiah(props.outstanding.amount)}
+            </p>
+            <p className="mt-1 text-xs text-kt-text-secondary">
+              {props.outstanding.count} tagihan • {props.outstanding.unpaidCount} belum dibayar • {props.outstanding.pendingVerificationCount} menunggu verifikasi
+            </p>
+          </Card>
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-kt-text-secondary">Okupansi saat ini</p>
+              <DoorOpen className="h-5 w-5 text-kt-primary" />
+            </div>
+            <p className="mt-2 font-heading text-2xl font-extrabold text-kt-text-primary">
+              {props.occupancy.occupied} / {props.occupancy.total} kamar
+              <span className="ml-2 text-base font-semibold text-kt-text-secondary">
+                ({occupancyRate.toFixed(1)}%)
+              </span>
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Persentase okupansi kamar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(occupancyRate)}
+              className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-kt-primary"
+                style={{ width: `${occupancyRate}%` }}
+              />
+            </div>
+          </Card>
+        </div>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         {[{ title: "Pemasukan per Kategori", rows: props.incomeCategories }, { title: "Pengeluaran per Kategori", rows: props.expenseCategories }].map((section) => (

@@ -25,7 +25,6 @@ function sumByCategory(rows: Array<{ category: string; amount: number }>): Finan
 }
 
 export default async function KeuanganPage({ searchParams }: FinancePageProps) {
-  await requireDashboardUser(["OWNER", "MANAGER"]);
   const user = await requireDashboardUser(["OWNER", "MANAGER"]);
   const params = await searchParams;
   const now = new Date();
@@ -35,7 +34,16 @@ export default async function KeuanganPage({ searchParams }: FinancePageProps) {
   const previous = previousMonth(month, year);
   const previousRange = monthRange(previous.month, previous.year);
 
-  const [paidInvoices, manualTransactions, previousPaidInvoices, previousManualTransactions, recurring] = await Promise.all([
+  const [
+    paidInvoices,
+    manualTransactions,
+    previousPaidInvoices,
+    previousManualTransactions,
+    recurring,
+    outstandingInvoices,
+    occupiedRooms,
+    totalRooms,
+  ] = await Promise.all([
     prisma.invoice.findMany({
       where: { status: "PAID", paidAt: { gte: start, lt: end } },
       include: { contract: { include: { room: { select: { code: true } }, tenant: { select: { fullName: true } } } } },
@@ -54,12 +62,31 @@ export default async function KeuanganPage({ searchParams }: FinancePageProps) {
       select: { type: true, amount: true },
     }),
     prisma.financeRecurringExpense.findMany({ orderBy: [{ active: "desc" }, { name: "asc" }] }),
+    prisma.invoice.findMany({
+      where: {
+        status: { in: ["UNPAID", "PENDING_VERIFICATION"] },
+        dueDate: { gte: start, lt: end },
+      },
+      select: { status: true, totalAmount: true },
+    }),
+    prisma.room.count({ where: { status: "OCCUPIED" } }),
+    prisma.room.count(),
   ]);
 
   const invoiceIncome = paidInvoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0);
   const manualIncome = manualTransactions.filter((row) => row.type === "INCOME").reduce((sum, row) => sum + row.amount, 0);
   const expenses = manualTransactions.filter((row) => row.type === "EXPENSE").reduce((sum, row) => sum + row.amount, 0);
   const totalIncome = invoiceIncome + manualIncome;
+  const outstandingAmount = outstandingInvoices.reduce(
+    (sum, invoice) => sum + invoice.totalAmount,
+    0
+  );
+  const unpaidCount = outstandingInvoices.filter(
+    (invoice) => invoice.status === "UNPAID"
+  ).length;
+  const pendingVerificationCount = outstandingInvoices.filter(
+    (invoice) => invoice.status === "PENDING_VERIFICATION"
+  ).length;
 
   const previousInvoiceIncome = previousPaidInvoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0);
   const previousManualIncome = previousManualTransactions.filter((row) => row.type === "INCOME").reduce((sum, row) => sum + row.amount, 0);
@@ -122,6 +149,16 @@ export default async function KeuanganPage({ searchParams }: FinancePageProps) {
         previousIncome,
         previousExpenses,
         previousProfit: previousIncome - previousExpenses,
+      }}
+      outstanding={{
+        amount: outstandingAmount,
+        count: outstandingInvoices.length,
+        unpaidCount,
+        pendingVerificationCount,
+      }}
+      occupancy={{
+        occupied: occupiedRooms,
+        total: totalRooms,
       }}
       incomeCategories={incomeCategories}
       expenseCategories={expenseCategories}
