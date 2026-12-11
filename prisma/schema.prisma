@@ -76,6 +76,27 @@ enum ItemCondition {
   MISSING
 }
 
+enum FinanceTransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum FinanceCategory {
+  ROOM_RENT
+  DEPOSIT
+  OTHER_INCOME
+  UTILITIES
+  SALARY
+  MAINTENANCE
+  SUPPLIES
+  INTERNET
+  CLEANING
+  TAX
+  INSURANCE
+  DEPOSIT_REFUND
+  OTHER_EXPENSE
+}
+
 // ==========================================
 // MODELS
 // ==========================================
@@ -90,10 +111,12 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  verifiedPayments Payment[]           @relation("PaymentVerifier")
-  assignedTickets  Ticket[]            @relation("TicketAssignee")
-  handoversCreated HandoverChecklist[] @relation("HandoverCreator")
-  auditLogs        AuditLog[]          @relation("AuditActor")
+  verifiedPayments    Payment[]                 @relation("PaymentVerifier")
+  assignedTickets     Ticket[]                  @relation("TicketAssignee")
+  handoversCreated    HandoverChecklist[]       @relation("HandoverCreator")
+  auditLogs           AuditLog[]                @relation("AuditActor")
+  financeTransactions FinanceTransaction[]      @relation("FinanceTransactionCreator")
+  recurringExpenses   FinanceRecurringExpense[] @relation("RecurringExpenseCreator")
 }
 
 model KosSetting {
@@ -154,7 +177,7 @@ model Contract {
   endDate        DateTime
   monthlyRent    Int
   depositAmount  Int            @default(0)
-  billingDay     Int            // Tanggal jatuh tempo bulanan (1-31) mengikuti tanggal masuk
+  billingDay     Int // Tanggal jatuh tempo bulanan (1-31) mengikuti tanggal masuk
   status         ContractStatus @default(ACTIVE)
   notes          String?
   createdAt      DateTime       @default(now())
@@ -192,7 +215,7 @@ model Invoice {
   id            String        @id @default(cuid())
   invoiceNumber String        @unique
   contractId    String
-  periodMonth   Int           // 1-12
+  periodMonth   Int // 1-12
   periodYear    Int
   dueDate       DateTime
   baseAmount    Int
@@ -334,4 +357,42 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([createdAt])
+}
+
+model FinanceTransaction {
+  id              String                 @id @default(cuid())
+  type            FinanceTransactionType
+  category        FinanceCategory
+  amount          Int
+  transactionDate DateTime
+  description     String?
+  isFixedCost     Boolean                @default(false)
+  recurringKey    String?                @unique
+  createdById     String
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  createdBy User @relation("FinanceTransactionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([type])
+  @@index([category])
+  @@index([transactionDate])
+}
+
+model FinanceRecurringExpense {
+  id          String          @id @default(cuid())
+  name        String
+  category    FinanceCategory
+  amount      Int
+  dayOfMonth  Int
+  active      Boolean         @default(true)
+  nextDueDate DateTime
+  createdById String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  createdBy User @relation("RecurringExpenseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([active])
+  @@index([nextDueDate])
 }

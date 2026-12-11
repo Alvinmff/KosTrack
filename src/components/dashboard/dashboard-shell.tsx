@@ -17,6 +17,7 @@ import {
   Users,
   Wrench,
   X,
+  WalletCards,
 } from "lucide-react";
 import { KosTrackLogo } from "@/components/kostrack-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -41,6 +42,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: Users,
   },
   { href: "/dashboard/tagihan", label: "Tagihan", icon: FileText },
+  {
+    href: "/dashboard/keuangan",
+    label: "Manajemen Keuangan",
+    icon: WalletCards,
+    roles: ["OWNER", "MANAGER"],
+  },
   { href: "/dashboard/komplain", label: "Komplain", icon: Wrench },
   {
     href: "/dashboard/serah-terima",

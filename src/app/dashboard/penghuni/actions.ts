@@ -3,6 +3,7 @@
 import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { requireActionActor } from "@/lib/auth-guard";
+import { computeDueDate } from "@/lib/billing";
 import { prisma } from "@/lib/prisma";
 import {
   createContractSchema,
@@ -106,6 +107,28 @@ export async function createTenantContractAction(
         data: { status: "OCCUPIED" },
       });
 
+      const periodMonth = startDate.getMonth() + 1;
+      const periodYear = startDate.getFullYear();
+      const cleanRoomCode = room.code.replace(/[^A-Za-z0-9]/g, "");
+      const invoiceNumber = `INV-${periodYear}${String(periodMonth).padStart(
+        2,
+        "0"
+      )}-${cleanRoomCode}-${contract.id.slice(-4).toUpperCase()}`;
+
+      await tx.invoice.create({
+        data: {
+          invoiceNumber,
+          contractId: contract.id,
+          periodMonth,
+          periodYear,
+          dueDate: computeDueDate(periodYear, periodMonth, billingDay),
+          baseAmount: data.monthlyRent,
+          lateFee: 0,
+          totalAmount: data.monthlyRent,
+          status: "UNPAID",
+        },
+      });
+
       await tx.auditLog.create({
         data: {
           actorId: actor.id,
@@ -126,6 +149,7 @@ export async function createTenantContractAction(
     revalidatePath("/dashboard/penghuni");
     revalidatePath("/dashboard/kamar");
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/tagihan");
     return {
       ok: true,
       message: `Kontrak untuk ${data.fullName} di kamar ${room.code} berhasil dibuat.`,
@@ -181,6 +205,7 @@ export async function updateTenantAction(
     });
 
     revalidatePath("/dashboard/penghuni");
+    revalidatePath("/dashboard/tagihan");
     return {
       ok: true,
       message: `Data penghuni ${updated.fullName} berhasil diperbarui.`,
@@ -248,6 +273,7 @@ export async function endContractAction(
     revalidatePath("/dashboard/penghuni");
     revalidatePath("/dashboard/kamar");
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/tagihan");
     return {
       ok: true,
       message: `Kontrak ${contract.tenant.fullName} (Kamar ${contract.room.code}) telah diakhiri dan token dicabut.`,
