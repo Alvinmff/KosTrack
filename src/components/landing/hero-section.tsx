@@ -111,6 +111,11 @@ export function HeroSection() {
                   Lihat Semua Fitur
                 </Button>
               </a>
+              <Link href="/tur-virtual">
+                <Button variant="ghost" size="lg">
+                  Tur Virtual 3D
+                </Button>
+              </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs font-medium text-kt-text-secondary">

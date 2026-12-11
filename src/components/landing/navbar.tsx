@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { href: "#masalah", label: "Masalah" },
   { href: "#fitur", label: "Fitur" },
   { href: "#cara-kerja", label: "Cara Kerja" },
+  { href: "/tur-virtual", label: "Tur 3D" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -30,13 +31,13 @@ export function LandingNavbar() {
         {/* Tautan Desktop */}
         <nav className="hidden items-center gap-7 md:flex">
           {NAV_LINKS.map((item) => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               className="text-sm font-semibold text-kt-text-secondary transition-colors hover:text-kt-primary"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -73,14 +74,14 @@ export function LandingNavbar() {
         <div className="border-t border-border/60 bg-kt-surface px-5 py-4 md:hidden">
           <nav className="flex flex-col gap-3">
             {NAV_LINKS.map((item) => (
-              <a
+              <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
                 className="rounded-xl px-3 py-2 text-sm font-semibold text-kt-text-primary hover:bg-muted"
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-border/60 pt-3">
               <Link href="/login" onClick={() => setOpen(false)}>
