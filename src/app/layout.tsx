@@ -10,7 +10,8 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "KosTrack — Manajemen Kos Modern untuk Pemilik & Penghuni",
+  title: "KosTrack Management",
+ //title: "KosTrack Manajemen Kos Modern untuk Pemilik & Penghuni",
   description:
     "Kelola kamar, kontrak penghuni, tagihan otomatis, komplain, dan serah terima kamar kos dalam satu tempat tanpa perlu akun penghuni.",
 };
