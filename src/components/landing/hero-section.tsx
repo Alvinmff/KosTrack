@@ -171,9 +171,9 @@ export function HeroSection() {
 
             <p className="hero-word max-w-xl text-base leading-relaxed text-kt-text-secondary sm:text-lg">
               Tagihan, penghuni, komplain, dan serah terima kamar tersusun rapi
-              dalam satu dashboard. Penghuni cukup buka tautan—{" "}
+              dalam satu dashboard. Penghuni cukup buka tautan{" "}
               <strong className="font-bold text-kt-text-primary">
-                tanpa perlu membuat akun.
+              , tanpa perlu membuat akun.
               </strong>
             </p>
 
