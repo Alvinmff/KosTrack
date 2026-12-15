@@ -20,6 +20,7 @@ const config: Config = {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         heading: ["var(--font-heading)", "var(--font-sans)", "system-ui", "sans-serif"],
         serif: ["var(--font-serif)", "Georgia", "serif"],
+        mono: ["var(--font-jakarta)", "sans-serif"],
       },
       colors: {
         // Token warna khusus KosTrack (sinkron dengan CSS variables)

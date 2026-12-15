@@ -5,17 +5,18 @@ import Link from "next/link";
 import {
   ArrowRight,
   BellRing,
+  Check,
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
   DoorOpen,
   MessageCircle,
-  ShieldCheck,
   Upload,
   Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { KosIllustration } from "@/components/landing/kos-illustration";
 import { cn } from "@/lib/utils";
 
 type HeroTabId = "today" | "tenant-link" | "whatsapp" | "handover";
@@ -54,112 +55,207 @@ const HERO_TABS: HeroTab[] = [
  */
 export function HeroSection() {
   const [activeTab, setActiveTab] = React.useState<HeroTabId>("today");
+  const heroRef = React.useRef<HTMLElement>(null);
+  const sceneRef = React.useRef<HTMLDivElement>(null);
 
   const currentTab = HERO_TABS.find((t) => t.id === activeTab) ?? HERO_TABS[0];
 
-  return (
-    <section className="relative overflow-hidden pb-16 pt-10 sm:pb-24 sm:pt-16">
-      {/* Bentuk bulat blur dekoratif di latar */}
-      <div
-        aria-hidden="true"
-        className="bg-blob-teal pointer-events-none absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="bg-blob-peach pointer-events-none absolute -right-20 top-20 h-[460px] w-[460px] rounded-full blur-2xl"
-      />
+  React.useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
 
-      <div className="container relative">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
-          {/* Kolom Kiri: Headline & CTA */}
-          <div className="space-y-7 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-kt-surface/90 px-4 py-1.5 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-kt-accent" />
-              <span className="text-xs font-semibold text-kt-text-secondary">
-                Dibuat khusus untuk pemilik kos 5–60 kamar di Indonesia
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        hero.dataset.visible = String(entry.isIntersecting);
+      },
+      { threshold: 0.01 }
+    );
+
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    if (
+      event.pointerType !== "mouse" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const pointerX = event.clientX - bounds.left;
+    const pointerY = event.clientY - bounds.top;
+    event.currentTarget.style.setProperty("--hero-spot-x", `${pointerX}px`);
+    event.currentTarget.style.setProperty("--hero-spot-y", `${pointerY}px`);
+
+    sceneRef.current
+      ?.querySelectorAll<HTMLElement>("[data-parallax-speed]")
+      .forEach((card) => {
+        const speed = Number(card.dataset.parallaxSpeed);
+        const offsetX = (pointerX / bounds.width - 0.5) * speed * 28;
+        const offsetY = (pointerY / bounds.height - 0.5) * speed * 22;
+        card.style.setProperty("--parallax-x", `${offsetX}px`);
+        card.style.setProperty("--parallax-y", `${offsetY}px`);
+      });
+  };
+
+  const resetPointerEffects = (event: React.PointerEvent<HTMLElement>) => {
+    event.currentTarget.style.removeProperty("--hero-spot-x");
+    event.currentTarget.style.removeProperty("--hero-spot-y");
+    sceneRef.current
+      ?.querySelectorAll<HTMLElement>("[data-parallax-speed]")
+      .forEach((card) => {
+        card.style.removeProperty("--parallax-x");
+        card.style.removeProperty("--parallax-y");
+      });
+  };
+
+  const selectTabByKeyboard = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number
+  ) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const nextIndex =
+      (currentIndex + direction + HERO_TABS.length) % HERO_TABS.length;
+    const nextTab = HERO_TABS[nextIndex];
+    setActiveTab(nextTab.id);
+    document.getElementById(`hero-tab-${nextTab.id}`)?.focus();
+  };
+
+  return (
+    <section
+      ref={heroRef}
+      className="hero-section hero-spotlight hero-grain relative overflow-hidden pb-12 pt-10 sm:pb-16 sm:pt-16"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetPointerEffects}
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="hero-aurora hero-aurora-teal bg-blob-teal absolute -left-36 -top-32 h-[440px] w-[440px] rounded-full blur-3xl" />
+        <div className="hero-aurora hero-aurora-peach bg-blob-peach absolute -right-36 top-12 h-[480px] w-[480px] rounded-full blur-3xl" />
+        <div className="hero-aurora hero-aurora-teal bg-blob-teal absolute bottom-[-260px] left-[38%] h-[440px] w-[440px] rounded-full blur-3xl" />
+      </div>
+
+      <div className="container relative z-10">
+        <div className="grid items-center gap-8 lg:grid-cols-[0.94fr_1.06fr] lg:gap-4">
+          <div className="relative z-10 mx-auto w-full max-w-[620px] space-y-6 lg:mx-0 lg:space-y-7">
+            <div className="hero-word inline-flex items-center gap-2.5 rounded-full border border-border/80 bg-kt-surface/85 px-4 py-2 shadow-soft backdrop-blur">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-kt-success opacity-35 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-kt-success" />
+              </span>
+              <span className="text-xs font-semibold text-kt-text-secondary sm:text-sm">
+                KosTrack • semua urusan kos, satu tempat
               </span>
             </div>
 
-            <h1 className="font-heading text-4xl leading-[1.12] tracking-tight text-kt-text-primary sm:text-5xl lg:text-[3.5rem]">
-              <span className="font-extrabold">Kelola Kos</span>{" "}
-              <span className="font-light text-kt-primary">Lebih Tenang,</span>
-              <br className="hidden sm:block" />{" "}
-              <span className="font-extrabold">Penghuni Bayar</span>{" "}
-              <span className="font-serif font-medium italic text-kt-accent">
-                Tepat Waktu
+            <h1
+              aria-label="Urusan kos lebih tertata, hari-hari lebih tenang."
+              className="font-heading text-[2.65rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-kt-text-primary sm:text-6xl lg:text-[4.15rem]"
+            >
+              <span aria-hidden="true" className="block">
+                <AnimatedWords text="Urusan kos" />
+              </span>
+              <span aria-hidden="true" className="block">
+                <AnimatedWords text="lebih tertata," startAt={2} />
+              </span>
+              <span aria-hidden="true" className="block text-kt-primary">
+                <AnimatedWords text="hari-hari" startAt={4} />
+              </span>
+              <span aria-hidden="true" className="block font-medium text-kt-accent">
+                <AnimatedWords text="lebih tenang." startAt={5} />
               </span>
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-kt-text-secondary sm:text-lg">
-              Catat kamar, kontrak, tagihan bulanan, komplain berfoto, hingga
-              serah terima kamar dalam satu tempat. Penghuni{" "}
-              <strong className="font-semibold text-kt-text-primary">
-                tidak perlu membuat akun
+            <p className="hero-word max-w-xl text-base leading-relaxed text-kt-text-secondary sm:text-lg">
+              Tagihan, penghuni, komplain, dan serah terima kamar tersusun rapi
+              dalam satu dashboard. Penghuni cukup buka tautan—{" "}
+              <strong className="font-bold text-kt-text-primary">
+                tanpa perlu membuat akun.
               </strong>
-              —cukup buka link unik dari WhatsApp.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5">
+            <div className="hero-word flex flex-wrap items-center gap-3">
               <Link href="/login">
-                <Button size="lg" className="gap-2">
-                  Mulai Kelola Kos
-                  <ArrowRight className="h-4 w-4" />
+                <Button size="lg" className="group gap-2 shadow-soft-lg">
+                  Coba KosTrack
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Button>
               </Link>
               <a href="#fitur">
                 <Button variant="outline" size="lg">
-                  Lihat Semua Fitur
+                  Lihat fitur
                 </Button>
               </a>
-              <Link href="/tur-virtual">
-                <Button variant="ghost" size="lg">
-                  Tur Virtual 3D
-                </Button>
-              </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs font-medium text-kt-text-secondary">
+            <div className="hero-word flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-medium text-kt-text-secondary sm:text-sm">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-kt-success" />
-                Tanpa instal aplikasi bagi penghuni
+                Untuk pemilik kos
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MessageCircle className="h-4 w-4 text-kt-primary" />
-                Tagih langsung lewat wa.me
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-kt-accent" />
-                Link terenkripsi & audit log
+                <CheckCircle2 className="h-4 w-4 text-kt-success" />
+                Penghuni tanpa akun
               </span>
             </div>
           </div>
 
-          {/* Kolom Kanan: Mockup HP memperlihatkan halaman "Hari ini" */}
-          <div className="relative flex justify-center lg:col-span-5">
-            {/* Kartu mengambang kecil (kiri atas HP) */}
-            <div className="absolute -left-2 top-8 z-20 hidden rounded-2xl border border-border/70 bg-kt-surface/95 p-3 shadow-soft backdrop-blur sm:block">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-kt-accent-light text-kt-accent">
+          <div
+            ref={sceneRef}
+            className="hero-visual relative mx-auto min-h-[490px] w-full max-w-[660px] lg:min-h-[570px]"
+          >
+            <KosIllustration className="hero-building absolute bottom-0 left-1/2 h-auto w-[min(150vw,660px)] max-w-none -translate-x-1/2" />
+
+            <div
+              data-parallax-speed="0.7"
+              className="hero-parallax-card absolute left-0 top-[13%] z-20 hidden rounded-2xl border border-border/70 bg-kt-surface/95 p-3 shadow-soft-lg backdrop-blur sm:block"
+            >
+              <div className="hero-notification-float flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-kt-accent-light text-kt-accent">
                   <BellRing className="h-4 w-4" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold text-kt-text-secondary">
-                    Menunggu Verifikasi
+                  <p className="text-[11px] font-medium text-kt-text-secondary">
+                    Pembayaran diterima
                   </p>
                   <p className="text-xs font-bold text-kt-text-primary">
-                    2 Bukti Transfer Baru
+                    Kamar 302 sudah membayar
+                  </p>
+                </div>
+                <Check className="ml-1 h-4 w-4 shrink-0 text-kt-success" />
+              </div>
+            </div>
+
+            <div
+              data-parallax-speed="1.15"
+              className="hero-parallax-card absolute bottom-[8%] left-[1%] z-20 hidden rounded-2xl border border-border/70 bg-kt-surface/95 p-3 shadow-soft-lg backdrop-blur md:block"
+            >
+              <div className="hero-notification-float flex items-center gap-2.5 [animation-delay:-2.2s]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-kt-primary-light text-kt-primary-dark">
+                  <CalendarClock className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-kt-text-secondary">
+                    Pengingat terjadwal
+                  </p>
+                  <p className="text-xs font-bold text-kt-text-primary">
+                    Tagihan jatuh tempo besok
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Bingkai Ponsel */}
-            <div className="relative w-full max-w-[340px] rounded-[2.5rem] border-[6px] border-kt-primary-dark bg-kt-cream p-3.5 shadow-soft-lg dark:border-slate-700">
-              {/* Notch */}
-              <div className="mx-auto mb-3 h-5 w-28 rounded-full bg-kt-primary-dark/90 dark:bg-slate-800" />
-
-              {/* Layar Ponsel */}
-              <div className="min-h-[430px] rounded-[1.75rem] bg-kt-surface p-4 shadow-inner">
+            <div className="hero-phone-float absolute right-[2%] top-1/2 z-10 w-[min(72vw,290px)] -translate-y-1/2 rounded-[2.6rem] border-[6px] border-kt-primary-dark bg-kt-bg-cream p-3 shadow-soft-lg dark:border-slate-700 sm:right-[6%] sm:w-[290px]">
+              <div className="mx-auto mb-3 h-5 w-24 rounded-full bg-kt-primary-dark/90 dark:bg-slate-800" />
+              <div
+                id="hero-preview-panel"
+                role="tabpanel"
+                aria-labelledby={`hero-tab-${activeTab}`}
+                className="min-h-[405px] rounded-[1.8rem] bg-kt-surface p-3.5 shadow-inner sm:min-h-[430px] sm:p-4"
+              >
                 {activeTab === "today" && <PhoneTodayPreview />}
                 {activeTab === "tenant-link" && <PhoneTenantLinkPreview />}
                 {activeTab === "whatsapp" && <PhoneWhatsAppPreview />}
@@ -169,24 +265,27 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Pilihan Tab Berbentuk Pil di Bagian Bawah Hero */}
-        <div className="mt-12 flex flex-col items-center gap-3">
+        <div className="mt-4 flex flex-col items-center gap-3 sm:mt-8">
           <div
             role="tablist"
-            aria-label="Pratinjau fitur utama KosTrack"
-            className="inline-flex flex-wrap justify-center gap-2 rounded-full border border-border/80 bg-kt-surface/90 p-2 shadow-soft backdrop-blur"
+            aria-label="Pratinjau fitur KosTrack"
+            className="flex max-w-full gap-1.5 overflow-x-auto rounded-full border border-border/80 bg-kt-surface/90 p-1.5 shadow-soft backdrop-blur"
           >
-            {HERO_TABS.map((tab) => {
+            {HERO_TABS.map((tab, index) => {
               const isActive = tab.id === activeTab;
               return (
                 <button
                   key={tab.id}
+                  id={`hero-tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  aria-controls="hero-preview-panel"
+                  tabIndex={isActive ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(event) => selectTabByKeyboard(event, index)}
                   className={cn(
-                    "rounded-full px-4 py-2 text-xs font-semibold transition-all sm:px-5 sm:text-sm",
+                    "shrink-0 rounded-full px-3.5 py-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4 sm:text-xs",
                     isActive
                       ? "bg-kt-primary text-white shadow-sm dark:text-kt-primary-dark"
                       : "text-kt-text-secondary hover:bg-muted hover:text-kt-text-primary"
@@ -197,13 +296,37 @@ export function HeroSection() {
               );
             })}
           </div>
-          <p className="text-center text-xs font-medium text-kt-text-secondary sm:text-sm">
+          <p
+            aria-live="polite"
+            className="max-w-xl px-2 text-center text-xs leading-relaxed text-kt-text-secondary sm:text-sm"
+          >
             {currentTab.caption}
           </p>
         </div>
       </div>
     </section>
   );
+}
+
+function AnimatedWords({
+  text,
+  startAt = 0,
+}: {
+  text: string;
+  startAt?: number;
+}) {
+  const words = text.split(" ");
+
+  return words.map((word, index) => (
+    <span
+      key={`${word}-${index}`}
+      className="hero-word inline-block"
+      style={{ animationDelay: `${(startAt + index) * 75}ms` }}
+    >
+      {word}
+      {index < words.length - 1 ? "\u00a0" : ""}
+    </span>
+  ));
 }
 
 function PhoneTodayPreview() {

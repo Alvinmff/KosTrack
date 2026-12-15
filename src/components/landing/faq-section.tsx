@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { SectionHeader } from "@/components/section-header";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,7 @@ const FAQ_ITEMS = [
  */
 export function FaqSection() {
   const [openIndex, setOpenIndex] = React.useState<number | null>(0);
+  const reducedMotion = useReducedMotion();
 
   return (
     <section id="faq" className="py-16 sm:py-24">
@@ -61,10 +63,12 @@ export function FaqSection() {
                 className="overflow-hidden rounded-card border border-border/70 bg-kt-surface shadow-sm transition-shadow hover:shadow-soft"
               >
                 <button
+                  id={`faq-question-${idx}`}
                   type="button"
                   aria-expanded={isOpen}
+                  aria-controls={`faq-answer-${idx}`}
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <span className="font-heading text-base font-bold text-kt-text-primary sm:text-lg">
                     {item.q}
@@ -76,11 +80,28 @@ export function FaqSection() {
                     )}
                   />
                 </button>
-                {isOpen && (
-                  <div className="border-t border-border/50 px-6 pb-5 pt-3.5 text-sm leading-relaxed text-kt-text-secondary">
-                    {item.a}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      id={`faq-answer-${idx}`}
+                      role="region"
+                      aria-labelledby={`faq-question-${idx}`}
+                      aria-hidden={!isOpen}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{
+                        duration: reducedMotion ? 0 : 0.28,
+                        ease: [0.2, 0.75, 0.25, 1],
+                      }}
+                      className="overflow-hidden"
+                    >
+                      <div className="border-t border-border/50 px-6 pb-5 pt-3.5 text-sm leading-relaxed text-kt-text-secondary">
+                        {item.a}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}
